@@ -39,7 +39,7 @@ function countLabels(list) {
 
 async function scenario(token, title, gpa, expected) {
   console.log('\n--- ' + title + ' ---');
-  const body = { campus_id: 1, program: 'Informatics', semester: 3, interests: ['AI'] };
+  const body = { campus_id: 1, program: 'Informatika', semester: 3, interests: ['AI'] };
   if (gpa !== null) body.gpa = gpa;
 
   let r = await call('PUT', '/api/profile', body, token);
@@ -86,9 +86,9 @@ async function scenario(token, title, gpa, expected) {
     process.exit(1);
   }
 
-  await scenario(token, 'GPA 3.5 (Informatics, semester 3)', 3.5, { fully: 3, partially: 0, not_yet: 2 });
-  await scenario(token, 'GPA 2.5 (Informatics, semester 3)', 2.5, { fully: 1, partially: 0, not_yet: 4 });
-  await scenario(token, 'GPA not provided (Informatics, semester 3)', null, { fully: 1, partially: 2, not_yet: 2 });
+  await scenario(token, 'GPA 3.5 (Informatika, semester 3)', 3.5, { fully: 3, partially: 0, not_yet: 2 });
+  await scenario(token, 'GPA 2.5 (Informatika, semester 3)', 2.5, { fully: 1, partially: 0, not_yet: 4 });
+  await scenario(token, 'GPA not provided (Informatika, semester 3)', null, { fully: 1, partially: 2, not_yet: 2 });
 
   console.log(failed === 0 ? '\nAll checks passed.' : `\n${failed} check(s) FAILED.`);
 })();

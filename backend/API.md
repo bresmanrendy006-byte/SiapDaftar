@@ -29,13 +29,13 @@ The access token lasts about one hour. There is no refresh endpoint: after a `40
 
 ### `GET /api/profile`
 - `200`: `{ "profile": null }` when none exists, otherwise
-  `{ "profile": { "user_id", "campus_id": 1, "program": "Informatics", "semester": 3, "gpa": 3.5 | null, "interests": ["AI"] } }`
+  `{ "profile": { "user_id", "campus_id": 1, "program": "Informatika", "semester": 3, "gpa": 3.5 | null, "interests": ["AI"] } }`
   (`gpa` can be a number, a numeric string or `null`; wrap it with `Number()`.)
 
 ### `PUT /api/profile`
 Creates or replaces the user's own profile. Body:
 ```json
-{ "campus_id": 1, "program": "Informatics", "semester": 3, "gpa": 3.5, "interests": ["AI", "Data Science"] }
+{ "campus_id": 1, "program": "Informatika", "semester": 3, "gpa": 3.5, "interests": ["AI", "Data Science"] }
 ```
 - `campus_id`: optional, must be `1` (ITB is the only campus in the pilot).
 - `program`: required, max 100 characters. It is compared with scholarship programs as exact, case-sensitive text.

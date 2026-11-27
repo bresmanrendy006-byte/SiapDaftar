@@ -42,11 +42,11 @@ async function loginToken(email, password) {
   let r = await call('GET', '/api/saved');
   check('1. GET /api/saved without token -> 401', r.status === 401, `(got ${r.status})`);
 
-  // Profil deterministik: Informatics, semester 3, IPK 3.5
+  // Profil deterministik: Informatika, semester 3, IPK 3.5
   r = await call(
     'PUT',
     '/api/profile',
-    { campus_id: 1, program: 'Informatics', semester: 3, gpa: 3.5, interests: ['AI'] },
+    { campus_id: 1, program: 'Informatika', semester: 3, gpa: 3.5, interests: ['AI'] },
     token
   );
   check('2. prepare profile -> 200', r.status === 200, `(got ${r.status})`);

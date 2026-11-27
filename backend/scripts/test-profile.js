@@ -45,7 +45,7 @@ async function loginToken(email, password) {
   r = await call('GET', '/api/profile', null, token);
   check('2. GET with token -> 200', r.status === 200, `(got ${r.status})`);
 
-  const valid = { campus_id: 1, program: 'Informatics', semester: 3, interests: ['AI', 'Data Science'] };
+  const valid = { campus_id: 1, program: 'Informatika', semester: 3, interests: ['AI', 'Data Science'] };
 
   r = await call('PUT', '/api/profile', { ...valid, semester: 0 }, token);
   check('3. PUT semester 0 -> 400', r.status === 400, `(got ${r.status})`);
@@ -73,7 +73,7 @@ async function loginToken(email, password) {
   r = await call('GET', '/api/profile', null, token);
   check(
     '8. GET returns saved profile',
-    r.status === 200 && r.json.profile && r.json.profile.program === 'Informatics' &&
+    r.status === 200 && r.json.profile && r.json.profile.program === 'Informatika' &&
       r.json.profile.semester === 3 && r.json.profile.interests.length === 2,
     `(got ${r.status})`
   );

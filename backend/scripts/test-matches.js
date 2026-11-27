@@ -67,7 +67,7 @@ const LABELS = ['fully eligible', 'partially eligible', 'not yet eligible'];
   r = await call(
     'PUT',
     '/api/profile',
-    { campus_id: 1, program: 'Informatics', semester: 3, interests: ['AI'] },
+    { campus_id: 1, program: 'Informatika', semester: 3, interests: ['AI'] },
     token
   );
   check('3. prepare profile (no GPA) -> 200', r.status === 200, `(got ${r.status})`);
