@@ -20,7 +20,7 @@ This folder contains the backend (REST API). It was built for the STACK 2026 hac
 | Deployment | Not deployed (local demo) |
 | Deadline reminders, application checklist, document upload, more campuses, password reset | **Planned, not built** (section 11) |
 
-"Working, tested" means the scripts in section 7 passed against our development Supabase project on 25 Nov 2026. The integration scripts were re-run on 27-28 Nov 2026 and passed, except the two-user RLS checks (skipped because no second test account was set; they last passed on 25 Nov 2026) and `test-matches-dummy.js`, which passed on 27 Nov 2026, before the first real scholarship was published (see section 7).
+"Working, tested" means the scripts in section 7 passed against our development Supabase project on 25 Nov 2026. The integration scripts were re-run on 27-28 Nov 2026 and passed, including the two-user RLS checks (28 Nov 2026), except `test-matches-dummy.js`, which passed on 27 Nov 2026, before the first real scholarship was published (see section 7).
 
 ## 2. Tech stack
 
