@@ -12,15 +12,15 @@ This folder contains the backend (REST API). It was built for the STACK 2026 hac
 |---|---|
 | Sign up / log in with email + password (Supabase Auth) | Working, tested |
 | Profile (campus, study program, semester, optional GPA, interests): create/update/read | Working, tested |
-| Matching with the labels "fully eligible", "partially eligible", "not yet eligible", reasons and days left | Working, tested with dummy data |
+| Matching with the labels "fully eligible", "partially eligible", "not yet eligible", reasons and days left | Working, tested with dummy data; one verified real scholarship is now loaded |
 | Save / unsave a scholarship and list saved scholarships | Working, tested |
 | Dummy data seed and one-command removal | Working |
-| CSV-to-SQL importer for real scholarship data | Working (generation tested offline); not yet verified on real data |
-| Real ITB scholarship data | none yet |
+| CSV-to-SQL importer for real scholarship data | Working (generation tested offline); used to load 2 real rows on 27 Nov 2026 (the generated SQL was pasted into the Supabase SQL Editor) |
+| Real ITB scholarship data | 1 verified scholarship loaded (Beasiswa Pendidikan Pemprov Jabar Tahun 2027, checked by a teammate against its official page on 27 Nov 2026 and published on 28 Nov 2026). A second row (Bantuan UKT Semester 1 TA 2026/2027) is loaded but not verified, so it stays hidden from students. The other announcements in the team spreadsheet were already closed when collected and are not loaded |
 | Deployment | Not deployed (local demo) |
 | Deadline reminders, application checklist, document upload, more campuses, password reset | **Planned, not built** (section 11) |
 
-"Working, tested" means the scripts in section 7 passed against our development Supabase project on 25 Nov 2026.
+"Working, tested" means the scripts in section 7 passed against our development Supabase project on 25 Nov 2026. The integration scripts were re-run on 27-28 Nov 2026 and passed, except the two-user RLS checks (skipped because no second test account was set; they last passed on 25 Nov 2026) and `test-matches-dummy.js`, which passed on 27 Nov 2026, before the first real scholarship was published (see section 7).
 
 ## 2. Tech stack
 
@@ -57,6 +57,8 @@ database/
   seed_dummy.sql             7 clearly labeled DUMMY scholarships for testing
   delete_dummy.sql           removes all dummy scholarships
   scholarships_template.csv  header of the import CSV
+  scholarships_real.csv      the 2 real rows loaded on 27 Nov 2026 (see section 10)
+  programs.txt               study program names agreed for the pilot (one per line)
 ```
 
 ## 5. Setup (Windows CMD)
@@ -123,6 +125,8 @@ Run `test-auth.js` first, because it creates the test user. The second account i
 
 These scripts print PASS/FAIL lines and never print tokens or passwords.
 
+**Note on `test-matches-dummy.js`:** it expects that only the dummy rows are visible to students. Once real verified scholarships are loaded they are counted too, so the expected label counts no longer match and the script reports FAIL. That is not a bug in the matching. Run this script before publishing real rows, or adapt the expected numbers.
+
 ## 8. API overview
 
 All bodies are JSON. Authenticated routes need `Authorization: Bearer <access_token>`. Errors look like `{ "error": "..." }`. Full details are in [API.md](./API.md).
@@ -157,21 +161,21 @@ Matching is **rule-based (no AI)** and runs in the SQL function `match_scholarsh
 ## 10. Loading data
 
 ### Dummy data
-`database/seed_dummy.sql` inserts 7 rows named `[DUMMY] ...` with `source_url = 'dummy'` (including one expired and one unverified row to test the filters). Remove all of them with one run of `database/delete_dummy.sql`.
+`database/seed_dummy.sql` inserts 7 rows named `[DUMMY] ...` with `source_url = 'dummy'` (including one expired and one unverified row to test the filters). Their deadlines are relative to the day the seed is run, so run it again to refresh them. Remove all of them with one run of `database/delete_dummy.sql`.
 
 ### Real data (CSV importer)
 Real rows must come from official ITB pages and carry `source_url` and `accessed_on`. The importer only writes a SQL file; it never connects to the database and uses no keys.
 
-1. Fill a CSV that uses the header from `database/scholarships_template.csv` (comma-separated; in list cells such as `allowed_programs` and `required_documents` items are separated by `;`; dates as `YYYY-MM-DD`; GPA with a dot). Export from Google Sheets (File > Download > CSV). Excel with Indonesian regional settings often writes `;` delimiters and `dd/mm/yyyy` dates, which the importer rejects with a clear message.
+1. Fill a CSV that uses the header from `database/scholarships_template.csv` (comma-separated; in list cells such as `allowed_programs` and `required_documents` items are separated by `;`; dates as `YYYY-MM-DD`; GPA with a dot). Export from Google Sheets (File > Download > CSV). Excel with Indonesian regional settings often writes `;` delimiters and `dd/mm/yyyy` dates, which the importer rejects with a clear message. Fill `semester_min`, `semester_max` and `min_gpa` only when the official page states them; otherwise leave them empty.
 2. Generate the SQL (optionally validate program names against a text file with one program per line):
    ```cmd
    cd backend
    node scripts\import-csv.js path\to\scholarships.csv --programs path\to\programs.txt
    ```
    This writes `database/import_scholarships.sql` (use `--out` to choose another path). Nothing is written if any row has a problem. Rows are generated as **not verified** (hidden from students).
-3. Open the generated file, paste it into the Supabase SQL Editor and run it. Running it again is safe: rows with the same campus, name and `source_url` are skipped.
+3. Open the generated file, paste it into the Supabase SQL Editor and run it. Running it again is safe: rows with the same campus, name and `source_url` are skipped. Because of this, corrections to rows that are already loaded are made with `update` statements in the SQL Editor, not by importing a corrected CSV.
 4. A teammate checks each row against its official page. Then publish the checked rows with the `update ... set is_verified = true, verified_at = now() where id in (...)` statement printed at the bottom of the generated file. (`--verified` inserts rows as verified directly; use it only after the check.)
-5. Remove the dummy data with `database/delete_dummy.sql`.
+5. Remove the dummy data with `database/delete_dummy.sql`. Do this last, because the dummy test scripts need the dummy rows.
 
 ## 11. Planned (not built)
 
@@ -186,7 +190,7 @@ Real rows must come from official ITB pages and carry `source_url` and `accessed
 
 ## 12. Known limitations
 
-- Matching only checks study program, semester and minimum GPA. Other requirements are shown but not evaluated, so a "fully eligible" label does not guarantee eligibility. Students must confirm on the official source page.
+- Matching only checks study program, semester and minimum GPA. Other requirements are shown but not evaluated, so a "fully eligible" label does not guarantee eligibility. For example, Beasiswa Pendidikan Pemprov Jabar Tahun 2027 is for ITB students from West Java of cohorts 2023-2026; this is shown in `other_requirements` but not checked, and its semester range is empty because the announcement does not state one. Students must confirm on the official source page.
 - The study program is compared as exact, case-sensitive text. The frontend must offer a fixed dropdown whose names are identical to the names in the scholarship data.
 - The access token lasts about an hour and there is no refresh endpoint; users must log in again.
 - No rate limiting, and CORS is open to all origins (acceptable for local development only).
@@ -194,6 +198,7 @@ Real rows must come from official ITB pages and carry `source_url` and `accessed
 - The SQL function filters deadlines with the database date (UTC) while the API recalculates `days_left` with the WIB date and drops anything already past in WIB.
 - The tests are integration tests against a shared development project; they are not part of a CI pipeline, and the profile tests overwrite the test user's profile.
 - Scholarship verification is manual. Rows imported by the CSV tool are hidden until a person marks them verified.
+- Only one verified real scholarship is loaded, so results for real data are very limited in this prototype.
 
 ## 13. Troubleshooting
 
@@ -202,9 +207,10 @@ Real rows must come from official ITB pages and carry `source_url` and `accessed
 - `Email not confirmed` on login: Confirm email is on. Turn it off for development or confirm the user in the Supabase dashboard.
 - Signup says the email is invalid: Supabase rejects some domains (for example `example.com`). Use another synthetic address.
 - `Missing env vars` at startup: `backend/.env` is missing or does not have `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+- `ECONNREFUSED` port 3000 when running a test script: the server is not running. Start it with `npm start` in another window.
 
 ## 14. AI assistance disclosure
 
-We used an AI assistant (Claude, by Anthropic) while building this backend. In the chat sessions where the backend was built, the AI generated the Express server, authentication middleware, the profile, matches and saved routes, the integration test scripts, the SQL seed and delete scripts, the CSV importer and its tests, the English wording of the reasons returned by `match_scholarships`, this README, `API.md`, and a brief for the frontend developer. written by the team
+We used an AI assistant (Claude, by Anthropic) while building this backend. In the chat sessions where the backend was built, the AI generated the Express server, authentication middleware, the profile, matches and saved routes, the integration test scripts, the SQL seed and delete scripts, the CSV importer and its tests, the English wording of the reasons returned by `match_scholarships`, this README, `API.md`, and a brief for the frontend developer. It also converted the team's scholarship spreadsheet into the import CSV; the AI did not check any source page.
 
-The team decided the product scope and rules, created and configured the Supabase project, applied the schema, ran every test script and every database step on our own machines, reviewed the code and made the commits. All test results quoted in this document come from those runs. The matching logic is rule-based; no AI model is used at runtime.
+The team decided the product scope and rules, created and configured the Supabase project, applied the schema, collected the scholarship data and verified it against the official pages, ran every test script and every database step on our own machines, reviewed the code and made the commits. All test results quoted in this document come from those runs. The matching logic is rule-based; no AI model is used at runtime.
